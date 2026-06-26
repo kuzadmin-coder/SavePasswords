@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PasswordManager.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="620"
+             x:Class="PasswordManager.App.Views.UnlockView"
+             x:DataType="vm:UnlockViewModel">
+
+    <Panel>
+        <Border Padding="36"
+                CornerRadius="12"
+                MaxWidth="420"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                BoxShadow="0 8 28 0 #20000000">
+            <StackPanel Spacing="14">
+
+                <TextBlock Text="🔒 Менеджер паролей"
+                           FontSize="22" FontWeight="Bold"
+                           HorizontalAlignment="Center" />
+
+                <TextBlock Text="Придумайте мастер-пароль для защиты хранилища."
+                           IsVisible="{Binding IsNewVault}"
+                           TextWrapping="Wrap" Opacity="0.8"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <TextBlock Text="Введите мастер-пароль, чтобы открыть хранилище."
+                           IsVisible="{Binding !IsNewVault}"
+                           TextWrapping="Wrap" Opacity="0.8"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <TextBox Watermark="Мастер-пароль"
+                         PasswordChar="●"
+                         Text="{Binding Password}"
+                         ToolTip.Tip="{Binding EffectiveHint}" />
+
+                <TextBox Watermark="Повторите мастер-пароль"
+                         PasswordChar="●"
+                         IsVisible="{Binding IsNewVault}"
+                         Text="{Binding ConfirmPassword}" />
+
+                <TextBox Watermark="Подсказка к паролю (необязательно)"
+                         IsVisible="{Binding IsNewVault}"
+                         Text="{Binding Hint}"
+                         AcceptsReturn="True" TextWrapping="Wrap"
+                         ToolTip.Tip="Показывается при наведении на поле пароля. Не храните здесь сам пароль." />
+
+                <Button Content="{Binding ActionLabel}"
+                        Command="{Binding SubmitCommand}"
+                        IsDefault="True"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Classes="accent" />
+
+                <TextBlock Text="{Binding Error}"
+                           Foreground="#E0534E"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <TextBlock Text="{Binding VaultPath}"
+                           FontSize="11" Opacity="0.5"
+                           TextWrapping="Wrap"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+            </StackPanel>
+        </Border>
+    </Panel>
+
+</UserControl>

@@ -1,0 +1,226 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PasswordManager.App.ViewModels"
+             xmlns:models="using:PasswordManager.Core.Models"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="620"
+             x:Class="PasswordManager.App.Views.VaultView"
+             x:DataType="vm:VaultViewModel">
+
+    <DockPanel LastChildFill="True">
+
+        <!-- ===== Верхняя панель инструментов ===== -->
+        <Border DockPanel.Dock="Top" Padding="8"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+            <DockPanel LastChildFill="True">
+                <StackPanel Orientation="Horizontal" Spacing="8" DockPanel.Dock="Left">
+                    <Button Content="+ Новая запись" Command="{Binding NewEntryCommand}"
+                            Classes="accent" />
+                    <ToggleButton Content="Дерево" IsChecked="{Binding IsTreeView}"
+                                  Classes="accent" />
+                    <Button Content="Меню ▾" Classes="accent">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Экспорт всего в CSV"
+                                          Command="{Binding ExportAllCsvCommand}" />
+                                <MenuItem Header="Экспорт записи"
+                                          Command="{Binding ExportEntryCommand}" />
+                                <MenuItem Header="Экспорт записи (в буфер обмена)"
+                                          Command="{Binding ExportEntryClipboardCommand}" />
+                                <MenuItem Header="Экспорт группы"
+                                          Command="{Binding ExportGroupCommand}" />
+                                <Separator />
+                                <MenuItem Header="Импорт…"
+                                          Command="{Binding ImportCommand}" />
+                                <MenuItem Header="Импорт из буфера обмена"
+                                          Command="{Binding ImportClipboardCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+                <SplitButton DockPanel.Dock="Right" Content="🔒 Заблокировать"
+                             Command="{Binding LockCommand}" Classes="accent">
+                    <SplitButton.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Сменить мастер-пароль…"
+                                      Command="{Binding ChangePasswordCommand}" />
+                        </MenuFlyout>
+                    </SplitButton.Flyout>
+                </SplitButton>
+                <TextBox Margin="8,0" Watermark="Поиск по ресурсу, логину, адресу или окружению…"
+                         Text="{Binding SearchText}" />
+            </DockPanel>
+        </Border>
+
+        <!-- ===== Строка состояния ===== -->
+        <Border DockPanel.Dock="Bottom" Padding="8,6"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+            <TextBlock Text="{Binding Status}" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+        </Border>
+
+        <!-- ===== Основная область: список/дерево | разделитель | форма ===== -->
+        <Grid ColumnDefinitions="280,4,*">
+
+            <!-- Слева: дерево или плоский список -->
+            <Panel Grid.Column="0" Margin="8">
+                <TreeView ItemsSource="{Binding ResourceGroups}"
+                          SelectedItem="{Binding SelectedTreeItem}"
+                          IsVisible="{Binding IsTreeView}">
+                    <TreeView.DataTemplates>
+                        <TreeDataTemplate DataType="vm:ResourceGroup" ItemsSource="{Binding Items}">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,2" />
+                        </TreeDataTemplate>
+                        <DataTemplate DataType="models:PasswordEntry">
+                            <StackPanel Spacing="1" Margin="0,2">
+                                <TextBlock Text="{Binding DisplayEnvironment}" />
+                                <TextBlock Text="{Binding Username}" Opacity="0.6" FontSize="11" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </TreeView.DataTemplates>
+                </TreeView>
+
+                <ListBox ItemsSource="{Binding Entries}"
+                         SelectedItem="{Binding SelectedEntry}"
+                         IsVisible="{Binding !IsTreeView}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:PasswordEntry">
+                            <StackPanel Spacing="1" Margin="2,3">
+                                <TextBlock Text="{Binding ResourceName}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding DisplayLeaf}" Opacity="0.6" FontSize="12" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Panel>
+
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns"
+                          Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+
+            <!-- Справа: форма деталей. Grid Auto/*/Auto — заголовок, прокрутка, кнопки. -->
+            <Grid Grid.Column="2" Margin="14" RowDefinitions="Auto,*,Auto">
+
+                <TextBlock Grid.Row="0" Text="Сведения о записи"
+                           FontSize="18" FontWeight="Bold" Margin="0,0,0,10" />
+
+                <!-- Прокручиваемая область с полями (заполняет всё пространство по высоте).
+                     Padding справа — чтобы плавающая полоса прокрутки не наезжала на поля. -->
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto" Padding="0,0,16,0">
+                    <StackPanel Spacing="8">
+
+                        <TextBlock Text="Название ресурса" Opacity="0.7" />
+                        <TextBox Text="{Binding EditResourceName}" />
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,12,0">
+                                <TextBlock Text="Окружение" Opacity="0.7" />
+                                <AutoCompleteBox ItemsSource="{Binding KnownEnvironments}"
+                                                 Text="{Binding EditEnvironment, Mode=TwoWay}"
+                                                 FilterMode="Contains"
+                                                 Watermark="например: Default, Dev, Stage, Prod…"
+                                                 HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="Тип подключения" Opacity="0.7" />
+                                <ComboBox SelectedIndex="{Binding ConnectionTypeIndex}"
+                                          HorizontalAlignment="Stretch" MinWidth="180">
+                                    <ComboBoxItem>URL-адрес</ComboBoxItem>
+                                    <ComboBoxItem>Имя машины (RDP)</ComboBoxItem>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding AddressLabel}" Opacity="0.7" />
+                        <TextBox Text="{Binding EditAddress}" />
+
+                        <!-- Выбор браузера (режим URL) -->
+                        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsUrl}">
+                            <TextBlock Grid.Column="0" Text="Браузер:" VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding InstalledBrowsers}"
+                                      SelectedItem="{Binding SelectedBrowser}"
+                                      HorizontalAlignment="Stretch" />
+                        </Grid>
+
+                        <!-- Порт RDP (режим машины) -->
+                        <Grid ColumnDefinitions="Auto,120" IsVisible="{Binding IsMachine}">
+                            <TextBlock Grid.Column="0" Text="Порт RDP:" VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <TextBox Grid.Column="1" Text="{Binding EditRdpPort}" />
+                        </Grid>
+
+                        <TextBlock Text="Логин" Opacity="0.7" />
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <TextBox Grid.Column="0" Text="{Binding EditUsername}" />
+                            <Button Grid.Column="1" Content="Копировать"
+                                    Command="{Binding CopyUsernameCommand}" Margin="6,0,0,0" />
+                            <Button Grid.Column="2" Content="Обновить УЗ"
+                                    Command="{Binding UpdateCredentialCommand}" Margin="6,0,0,0"
+                                    ToolTip.Tip="Обновить пароль у всех записей с этим логином" />
+                        </Grid>
+
+                        <TextBlock Text="Пароль" Opacity="0.7" />
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                            <TextBox Grid.Column="0" Text="{Binding EditPassword}"
+                                     PasswordChar="●" RevealPassword="{Binding ShowPassword}"
+                                     FontFamily="Consolas, Menlo, monospace" />
+                            <ToggleButton Grid.Column="1" Content="Показать"
+                                          IsChecked="{Binding ShowPassword}" Margin="6,0,0,0" />
+                            <Button Grid.Column="2" Content="Сгенерировать"
+                                    Command="{Binding GeneratePasswordCommand}" Margin="6,0,0,0" />
+                            <Button Grid.Column="3" Content="Копировать"
+                                    Command="{Binding CopyPasswordCommand}" Margin="6,0,0,0" />
+                        </Grid>
+
+                        <TextBlock Text="Заметки" Opacity="0.7" />
+                        <TextBox Text="{Binding EditNotes}" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top"
+                                 Height="120" />
+
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Панель действий -->
+                <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                    <SplitButton Content="Сохранить" Command="{Binding SaveEntryCommand}"
+                                 Classes="accent" Margin="0,0,8,0">
+                        <SplitButton.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Создать копию"
+                                          Command="{Binding DuplicateEntryCommand}" />
+                            </MenuFlyout>
+                        </SplitButton.Flyout>
+                    </SplitButton>
+                    <Button Content="Удалить" Command="{Binding DeleteEntryCommand}"
+                            Margin="0,0,8,0" />
+                    <Button Content="{Binding ConnectActionLabel}"
+                            Command="{Binding ConnectCommand}" Classes="accent" Margin="0,0,8,0" />
+                    <Button Content="Войти в браузере"
+                            Command="{Binding BrowserLoginCommand}"
+                            IsVisible="{Binding IsUrl}" Classes="accent" Margin="0,0,8,0" />
+                    <SplitButton Content="Авторизоваться"
+                                 Command="{Binding AuthorizeCommand}"
+                                 Margin="0,0,8,0">
+                        <SplitButton.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Ввести URL(RDP)"
+                                          Command="{Binding TypeAddressCommand}" />
+                            </MenuFlyout>
+                        </SplitButton.Flyout>
+                    </SplitButton>
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="Таймаут, с:" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding LoginDelaySeconds}" Width="56" />
+                        <CheckBox IsChecked="{Binding DelayBeforePassword}"
+                                  VerticalAlignment="Center"
+                                  ToolTip.Tip="Ждать ещё один таймаут после ввода логина, перед вводом пароля (для двухшаговых форм входа)" />
+                    </StackPanel>
+                </WrapPanel>
+
+            </Grid>
+        </Grid>
+
+    </DockPanel>
+
+</UserControl>
